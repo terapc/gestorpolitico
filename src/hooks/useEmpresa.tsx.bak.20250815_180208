@@ -1,0 +1,105 @@
+"use client";
+
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { supabase } from "@/lib/supabaseClient";
+
+type Empresa = { id: string; nome?: string | null };
+
+type EmpresaCtxValue = {
+  empresaId: string | null;
+  setEmpresaId: (id: string | null) => void;
+  empresas: Empresa[];
+  loading: boolean;
+  refresh: () => Promise<void>;
+};
+
+const EmpresaCtx = createContext<EmpresaCtxValue | null>(null);
+
+export function EmpresaProvider({ children }: { children: React.ReactNode }) {
+  const [empresaId, setEmpresaIdState] = useState<string | null>(null);
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+
+  // Acompanhar usuário logado
+  useEffect(() => {
+    let mounted = true;
+
+    (async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!mounted) return;
+      setUserId(data.user?.id ?? null);
+    })();
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_evt, session) => {
+      setUserId(session?.user?.id ?? null);
+    });
+
+    return () => {
+      sub.subscription.unsubscribe();
+      mounted = false;
+    };
+  }, []);
+
+  // Bootstrap do empresaId via localStorage
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stored = localStorage.getItem("empresa_id");
+    if (stored) setEmpresaIdState(stored);
+  }, []);
+
+  const setEmpresaId = (id: string | null) => {
+    setEmpresaIdState(id);
+    if (typeof window !== "undefined") {
+      if (id) localStorage.setItem("empresa_id", id);
+      else localStorage.removeItem("empresa_id");
+    }
+  };
+
+  const refresh = async () => {
+    if (!userId) { setEmpresas([]); return; }
+    setLoading(true);
+    try {
+      // 1) IDs das empresas às quais o usuário pertence
+      const { data: vincs, error: e1 } = await supabase
+        .from("usuarios_empresas")
+        .select("empresa_id")
+        .eq("usuario_id", userId);
+      if (e1) throw e1;
+
+      const ids = Array.from(new Set((vincs ?? []).map(v => v.empresa_id).filter(Boolean)));
+      if (ids.length === 0) { setEmpresas([]); setEmpresaId(null); return; }
+
+      // 2) Nomes das empresas (RLS garante acesso)
+      const { data: emps, error: e2 } = await supabase
+        .from("empresas")
+        .select("id,nome")
+        .in("id", ids);
+      if (e2) throw e2;
+
+      setEmpresas((emps ?? []) as Empresa[]);
+
+      // Garantir empresaId válido
+      if (!empresaId || !ids.includes(empresaId)) {
+        const first = ids[0] ?? null;
+        setEmpresaId(first);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void refresh(); /* só quando o userId muda */ }, [userId]); // eslint-disable-line
+
+  const value = useMemo(() => ({
+    empresaId, setEmpresaId, empresas, loading, refresh
+  }), [empresaId, empresas, loading]);
+
+  return <EmpresaCtx.Provider value={value}>{children}</EmpresaCtx.Provider>;
+}
+
+export function useEmpresa() {
+  const ctx = useContext(EmpresaCtx);
+  if (!ctx) throw new Error("useEmpresa deve ser usado dentro de <EmpresaProvider>");
+  return ctx;
+}

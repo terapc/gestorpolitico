@@ -1,0 +1,12 @@
+﻿# Forçar normalização de texto
+* text=auto
+
+# Arquivos de código com LF no repo
+*.js   text eol=lf
+*.ts   text eol=lf
+*.tsx  text eol=lf
+*.css  text eol=lf
+*.json text eol=lf
+
+# Scripts PowerShell com CRLF (ok no Windows)
+*.ps1  text eol=crlf

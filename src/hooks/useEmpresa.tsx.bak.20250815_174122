@@ -1,0 +1,108 @@
+"use client";
+
+import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
+import { supabase } from "@/lib/supabaseClient";
+
+type Empresa = { id: string; nome: string; administrador?: boolean };
+
+type Ctx = {
+  carregando: boolean;
+  empresas: Empresa[];
+  empresaId: string | null;
+  empresaAtual: Empresa | null;
+  selecionar: (id: string) => void;
+  limparSelecao: () => void;
+  recarregar: () => Promise<void>;
+};
+
+const EmpresaCtx = createContext<Ctx | undefined>(undefined);
+const LS_KEY = "empresaIdSelecionada";
+
+export function EmpresaProvider({ children }: { children: ReactNode }) {
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [empresaId, setEmpresaId] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
+
+  const carregar = async () => {
+    setCarregando(true);
+    try {
+      // 1) vínculos do usuário (RLS garante auth.uid())
+      const { data: ue, error: e1 } = await supabase
+        .from("usuarios_empresas")
+        .select("empresa_id, administrador")
+        .order("data_vinculo", { ascending: true });
+
+      if (e1) throw e1;
+      const ids = (ue ?? []).map((r) => r.empresa_id);
+      if (ids.length === 0) {
+        setEmpresas([]);
+        setEmpresaId(null);
+        return;
+      }
+
+      // 2) nomes das empresas
+      const { data: emps, error: e2 } = await supabase
+        .from("empresas")
+        .select("id, nome")
+        .in("id", ids);
+      if (e2) throw e2;
+
+      // 3) merge admin flag
+      const byIdAdmin = new Map(ue!.map((r) => [r.empresa_id, r.administrador]));
+      const lista: Empresa[] = (emps ?? []).map((e) => ({
+        id: e.id,
+        nome: e.nome,
+        administrador: byIdAdmin.get(e.id) ?? false,
+      }));
+      setEmpresas(lista);
+
+      // 4) restaurar seleção se válida; senão, escolher a primeira
+      const saved = typeof window !== "undefined" ? localStorage.getItem(LS_KEY) : null;
+      const valida = saved && lista.some((x) => x.id === saved);
+      const efetiva = (valida ? saved : lista[0]?.id) ?? null;
+      setEmpresaId(efetiva);
+      if (efetiva) localStorage.setItem(LS_KEY, efetiva);
+    } finally {
+      setCarregando(false);
+    }
+  };
+
+  useEffect(() => {
+    carregar();
+  }, []);
+
+  const selecionar = (id: string) => {
+    setEmpresaId(id);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(LS_KEY, id);
+    }
+  };
+
+  const limparSelecao = () => {
+    setEmpresaId(null);
+    if (typeof window !== "undefined") {
+      localStorage.removeItem(LS_KEY);
+    }
+  };
+
+  const value = useMemo<Ctx>(
+    () => ({
+      carregando,
+      empresas,
+      empresaId,
+      empresaAtual: empresas.find((e) => e.id === empresaId) ?? null,
+      selecionar,
+      limparSelecao,
+      recarregar: carregar,
+    }),
+    [carregando, empresas, empresaId]
+  );
+
+  return <EmpresaCtx.Provider value={value}>{children}</EmpresaCtx.Provider>;
+}
+
+export function useEmpresa() {
+  const ctx = useContext(EmpresaCtx);
+  if (!ctx) throw new Error("useEmpresa deve ser usado dentro de <EmpresaProvider>");
+  return ctx;
+}

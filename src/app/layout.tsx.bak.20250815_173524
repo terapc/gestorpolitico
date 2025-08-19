@@ -1,0 +1,18 @@
+﻿import type { Metadata } from "next";
+import "./globals.css";
+import Providers from "./providers";
+
+export const metadata: Metadata = {
+  title: "Gestor PolÃ­tico SaaS",
+  description: "Plataforma multi-tenant para gestÃ£o polÃ­tica"
+};
+
+export default function RootLayout(props: { children: React.ReactNode }) {
+  return (
+    <html lang="pt-BR">
+      <body>
+        <Providers>{props.children}</Providers>
+      </body>
+    </html>
+  );
+}

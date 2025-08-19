@@ -1,0 +1,23 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
+
+export default function LogoutPage() {
+  const { signOut } = useAuth();
+  const router = useRouter();
+
+  useEffect(function () {
+    (async function () {
+      try {
+        localStorage.removeItem("empresa_id");
+        await signOut();
+      } finally {
+        router.replace("/login");
+      }
+    })();
+  }, [router, signOut]);
+
+  return <main className="p-6">Saindo...</main>;
+}
