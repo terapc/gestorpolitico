@@ -12,8 +12,8 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { exportToCSV, exportToJSON, agendaExportOptions } from "@/utils/exportUtils";
-import { printContent, agendaPrintOptions } from "@/utils/printUtils";
+import { exportToCSV, exportToJSON, exportConfigs } from "@/utils/exportUtils";
+import { printContent, printConfigs } from "@/utils/printUtils";
 import EventoForm from "./components/EventoForm";
 import EventoDetalhes from "./components/EventoDetalhes";
 
@@ -221,17 +221,17 @@ export default function AgendaPage() {
 
   const handleExportCSV = () => {
     if (!data?.rows) return;
-    exportToCSV(data.rows, agendaExportOptions);
+    exportToCSV(data.rows, exportConfigs.agenda.columns, exportConfigs.agenda.options);
   };
 
   const handleExportJSON = () => {
     if (!data?.rows) return;
-    exportToJSON(data.rows, agendaExportOptions);
+    exportToJSON(data.rows, exportConfigs.agenda.options);
   };
 
   const handlePrint = () => {
     if (!data?.rows) return;
-    printContent(data.rows, agendaPrintOptions);
+    printContent(data.rows, printConfigs.agenda.columns, printConfigs.agenda.options);
   };
 
   const clearFilters = () => {
@@ -267,8 +267,8 @@ export default function AgendaPage() {
             onExportCSV={handleExportCSV}
             onExportJSON={handleExportJSON}
             onPrint={handlePrint}
-            exportOptions={agendaExportOptions}
-            printOptions={agendaPrintOptions}
+            exportOptions={exportConfigs.agenda.options}
+            printOptions={printConfigs.agenda.options}
             disabled={!data?.rows?.length}
             showJSON
           />

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BarChart3, FileText, Download, Calendar, Users, Phone, TrendingUp, Filter } from "lucide-react";
-import { useRelatorios } from "@/hooks/useRelatorios";
+import { useRelatorioContatos, useRelatorioAtendimentos, useRelatorioAgenda } from "@/hooks/useRelatorios";
 import { useEmpresa } from "@/hooks/useEmpresa";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -31,7 +31,18 @@ export default function RelatoriosPage() {
   const [showDetalhes, setShowDetalhes] = useState(false);
   const [showFiltros, setShowFiltros] = useState(false);
 
-  const { data: relatorioData, isLoading } = useRelatorios(empresaId, tipoRelatorio, filtros);
+  // Usar hooks específicos baseados no tipo de relatório
+  const { data: contatosData, isLoading: contatosLoading } = useRelatorioContatos(tipoRelatorio === 'contatos' ? empresaId : null);
+  const { data: atendimentosData, isLoading: atendimentosLoading } = useRelatorioAtendimentos(tipoRelatorio === 'atendimentos' ? empresaId : null);
+  const { data: agendaData, isLoading: agendaLoading } = useRelatorioAgenda(tipoRelatorio === 'agenda' ? empresaId : null);
+
+  // Combinar dados baseado no tipo selecionado
+  const relatorioData = tipoRelatorio === 'contatos' ? { resumo: contatosData ? Object.entries(contatosData).map(([key, value]) => ({ label: key.replace('_', ' '), valor: value })) : [], detalhes: [] } :
+                      tipoRelatorio === 'atendimentos' ? { resumo: atendimentosData ? Object.entries(atendimentosData).map(([key, value]) => ({ label: key.replace('_', ' '), valor: value })) : [], detalhes: [] } :
+                      tipoRelatorio === 'agenda' ? { resumo: agendaData ? Object.entries(agendaData).map(([key, value]) => ({ label: key.replace('_', ' '), valor: value })) : [], detalhes: [] } :
+                      { resumo: [], detalhes: [] };
+  
+  const isLoading = contatosLoading || atendimentosLoading || agendaLoading;
 
   const tiposRelatorio = [
     {

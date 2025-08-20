@@ -11,8 +11,8 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { exportToCSV, exportToJSON, contatosExportOptions } from "@/utils/exportUtils";
-import { printContent, contatosPrintOptions } from "@/utils/printUtils";
+import { exportToCSV, exportToJSON, exportConfigs } from "@/utils/exportUtils";
+import { printContent, printConfigs } from "@/utils/printUtils";
 import ContatoForm from "./components/ContatoForm";
 import ContatoDetalhes from "./components/ContatoDetalhes";
 
@@ -157,17 +157,17 @@ export default function ContatosPage() {
 
   const handleExportCSV = () => {
     if (!data?.rows) return;
-    exportToCSV(data.rows, contatosExportOptions);
+    exportToCSV(data.rows, exportConfigs.contatos.columns, exportConfigs.contatos.options);
   };
 
   const handleExportJSON = () => {
     if (!data?.rows) return;
-    exportToJSON(data.rows, contatosExportOptions);
+    exportToJSON(data.rows, exportConfigs.contatos.options);
   };
 
   const handlePrint = () => {
     if (!data?.rows) return;
-    printContent(data.rows, contatosPrintOptions);
+    printContent(data.rows, printConfigs.contatos.columns, printConfigs.contatos.options);
   };
 
   const clearFilters = () => {
@@ -202,8 +202,8 @@ export default function ContatosPage() {
             onExportCSV={handleExportCSV}
             onExportJSON={handleExportJSON}
             onPrint={handlePrint}
-            exportOptions={contatosExportOptions}
-            printOptions={contatosPrintOptions}
+            exportOptions={exportConfigs.contatos.options}
+            printOptions={printConfigs.contatos.options}
             disabled={!data?.rows?.length}
             showJSON
           />

@@ -12,8 +12,8 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { exportToCSV, exportToJSON, atendimentosExportOptions } from "@/utils/exportUtils";
-import { printContent, atendimentosPrintOptions } from "@/utils/printUtils";
+import { exportToCSV, exportToJSON, exportConfigs } from "@/utils/exportUtils";
+import { printContent, printConfigs } from "@/utils/printUtils";
 import AtendimentoForm from "./components/AtendimentoForm";
 import AtendimentoDetalhes from "./components/AtendimentoDetalhes";
 
@@ -209,17 +209,17 @@ export default function AtendimentosPage() {
 
   const handleExportCSV = () => {
     if (!data?.rows) return;
-    exportToCSV(data.rows, atendimentosExportOptions);
+    exportToCSV(data.rows, exportConfigs.atendimentos.columns, exportConfigs.atendimentos.options);
   };
 
   const handleExportJSON = () => {
     if (!data?.rows) return;
-    exportToJSON(data.rows, atendimentosExportOptions);
+    exportToJSON(data.rows, exportConfigs.atendimentos.options);
   };
 
   const handlePrint = () => {
     if (!data?.rows) return;
-    printContent(data.rows, atendimentosPrintOptions);
+    printContent(data.rows, printConfigs.atendimentos.columns, printConfigs.atendimentos.options);
   };
 
   const clearFilters = () => {
@@ -255,8 +255,8 @@ export default function AtendimentosPage() {
             onExportCSV={handleExportCSV}
             onExportJSON={handleExportJSON}
             onPrint={handlePrint}
-            exportOptions={atendimentosExportOptions}
-            printOptions={atendimentosPrintOptions}
+            exportOptions={exportConfigs.atendimentos.options}
+            printOptions={printConfigs.atendimentos.options}
             disabled={!data?.rows?.length}
             showJSON
           />

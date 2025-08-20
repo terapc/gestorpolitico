@@ -15,3 +15,4 @@ const Button: React.FC<ButtonProps> = ({ children, onClick, className }) => {
 };
 
 export default Button;
+export { Button };
