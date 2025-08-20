@@ -1,136 +1,316 @@
 "use client";
 
-import { useCallback, useEffect, useState, FormEvent } from "react";
-import Link from "next/link";
-import { supabase } from "@/lib/supabaseClient";
+import { useState } from "react";
+import { Plus, Edit, Trash2, Eye } from "lucide-react";
 import { useEmpresa } from "@/hooks/useEmpresa";
-
-type Contato = { id: string; nome: string };
+import { useContatos, useDeleteContato } from "@/hooks/useContatos";
+import { DataTable } from "@/components/ui/DataTable";
+import { FilterBar } from "@/components/ui/FilterBar";
+import { ExportButton } from "@/components/ui/ExportButton";
+import { Pagination } from "@/components/ui/Pagination";
+import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { exportToCSV, exportToJSON, contatosExportOptions } from "@/utils/exportUtils";
+import { printContent, contatosPrintOptions } from "@/utils/printUtils";
+import ContatoForm from "./components/ContatoForm";
+import ContatoDetalhes from "./components/ContatoDetalhes";
 
 export default function ContatosPage() {
   const { empresaId } = useEmpresa();
-  const [list, setList] = useState<Contato[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  // criação
-  const [nome, setNome] = useState("");
-
-  // edição
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [filtroNome, setFiltroNome] = useState("");
+  const [filtroEmail, setFiltroEmail] = useState("");
+  const [filtroTelefone, setFiltroTelefone] = useState("");
+  const [filtroAtivo, setFiltroAtivo] = useState<boolean | null>(null);
+  const [sortBy, setSortBy] = useState("criado_em");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  
+  // Modais
+  const [showForm, setShowForm] = useState(false);
+  const [showDetalhes, setShowDetalhes] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editNome, setEditNome] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    contatoId: string | null;
+    contatoNome: string;
+  }>({ isOpen: false, contatoId: null, contatoNome: '' });
 
-  const load = useCallback(async () => {
-    if (!empresaId) { setList([]); return; }
-    setLoading(true);
-    setErr(null);
+  const { data, isLoading, error } = useContatos({
+    empresaId,
+    page,
+    pageSize,
+    filtroNome,
+    filtroEmail,
+    filtroTelefone,
+    filtroAtivo
+  });
 
-    const { data, error } = await supabase
-      .from("contatos")
-      .select("id,nome", { count: "exact" })
-      .eq("empresa_id", empresaId)
-      .order("nome", { ascending: true });
+  const deleteContato = useDeleteContato();
 
-    if (error) { setErr(error.message || error.code); setList([]); }
-    else { setList((data ?? []) as Contato[]); }
-    setLoading(false);
-  }, [empresaId]);
+  const columns = [
+    { key: "nome", label: "Nome", sortable: true },
+    { key: "telefone", label: "Telefone" },
+    { key: "email", label: "Email", sortable: true },
+    { key: "cidade", label: "Cidade" },
+    { 
+      key: "ativo", 
+      label: "Status",
+      render: (value: boolean) => (
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+          value ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
+        }`}>
+          {value ? "Ativo" : "Inativo"}
+        </span>
+      )
+    },
+    {
+      key: "actions",
+      label: "Ações",
+      render: (_: any, row: any) => (
+        <div className="flex gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => handleViewDetails(row.id)}
+          >
+            <Eye className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => handleEdit(row.id)}
+          >
+            <Edit className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => handleDelete(row.id)}
+            className="text-red-600 hover:text-red-700"
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      )
+    }
+  ];
 
-  useEffect(() => { void load(); }, [load]);
+  const filtros = [
+    {
+      label: "Status",
+      value: filtroAtivo === null ? "" : filtroAtivo ? "ativo" : "inativo",
+      onChange: (value: string) => {
+        if (value === "") setFiltroAtivo(null);
+        else if (value === "ativo") setFiltroAtivo(true);
+        else setFiltroAtivo(false);
+      },
+      options: [
+        { value: "", label: "Todos" },
+        { value: "ativo", label: "Ativos" },
+        { value: "inativo", label: "Inativos" }
+      ]
+    }
+  ];
 
-  async function onCreate(e: FormEvent) {
-    e.preventDefault();
-    if (!empresaId || !nome.trim()) return;
-    const { error } = await supabase
-      .from("contatos")
-      .insert({ empresa_id: empresaId, nome: nome.trim() });
-    if (error) setErr(error.message || error.code);
-    else { setNome(""); await load(); }
-  }
+  const handleSort = (column: string) => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+    } else {
+      setSortBy(column);
+      setSortOrder("asc");
+    }
+  };
 
-  function startEdit(c: Contato) {
-    setEditingId(c.id);
-    setEditNome(c.nome);
-  }
-
-  async function saveEdit() {
-    if (!empresaId || !editingId || !editNome.trim()) return;
-    const { error } = await supabase
-      .from("contatos")
-      .update({ nome: editNome.trim() })
-      .eq("id", editingId)
-      .eq("empresa_id", empresaId);
-    if (error) setErr(error.message || error.code);
-    else { setEditingId(null); setEditNome(""); await load(); }
-  }
-
-  function cancelEdit() {
+  const handleCreate = () => {
     setEditingId(null);
-    setEditNome("");
-  }
+    setShowForm(true);
+  };
 
-  async function remove(id: string, nome: string) {
-    if (!empresaId) return;
-    if (!window.confirm('Excluir contato "' + nome + '"?')) return;
-    const { error } = await supabase
-      .from("contatos")
-      .delete()
-      .eq("id", id)
-      .eq("empresa_id", empresaId);
-    if (error) setErr(error.message || error.code);
-    else await load();
+  const handleEdit = (id: string) => {
+    setEditingId(id);
+    setShowForm(true);
+  };
+
+  const handleViewDetails = (id: string) => {
+    setSelectedId(id);
+    setShowDetalhes(true);
+  };
+
+  const handleDelete = (id: string) => {
+    const contato = data?.rows?.find(c => c.id === id);
+    setConfirmDialog({
+      isOpen: true,
+      contatoId: id,
+      contatoNome: contato?.nome || 'Contato'
+    });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (confirmDialog.contatoId) {
+      await deleteContato.mutateAsync(confirmDialog.contatoId);
+      setConfirmDialog({ isOpen: false, contatoId: null, contatoNome: '' });
+    }
+  };
+
+  const handleExportCSV = () => {
+    if (!data?.rows) return;
+    exportToCSV(data.rows, contatosExportOptions);
+  };
+
+  const handleExportJSON = () => {
+    if (!data?.rows) return;
+    exportToJSON(data.rows, contatosExportOptions);
+  };
+
+  const handlePrint = () => {
+    if (!data?.rows) return;
+    printContent(data.rows, contatosPrintOptions);
+  };
+
+  const clearFilters = () => {
+    setFiltroNome("");
+    setFiltroEmail("");
+    setFiltroTelefone("");
+    setFiltroAtivo(null);
+    setPage(1);
+  };
+
+  if (error) {
+    return (
+      <div className="p-6">
+        <div className="rounded border border-red-200 bg-red-50 p-4 text-red-700">
+          Erro ao carregar contatos: {error.message}
+        </div>
+      </div>
+    );
   }
 
   return (
-    <main className="p-6 space-y-4">
-      <h1 className="text-2xl font-semibold">Contatos</h1>
-
-      <form onSubmit={onCreate} className="flex gap-2 items-center">
-        <input
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
-          placeholder="Nome do contato"
-          className="border rounded px-3 py-2 text-sm"
-        />
-        <button type="submit" className="px-3 py-2 text-sm border rounded bg-gray-50 hover:bg-gray-100">
-          Adicionar
-        </button>
-      </form>
-
-      {err ? (
-        <div className="rounded border border-red-200 bg-red-50 p-4 text-red-700">
-          Erro: {err} <button className="underline" onClick={() => load()}>Tentar novamente</button>
+    <div className="p-6 space-y-6">
+      {/* Cabeçalho */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">Contatos</h1>
+          <p className="text-gray-600">Gerencie seus contatos</p>
         </div>
-      ) : loading ? (
-        <div>Carregando…</div>
-      ) : (
-        <ul className="space-y-2">
-          {list.map((c) => (
-            <li key={c.id} className="flex items-center gap-2">
-              {editingId === c.id ? (
-                <>
-                  <input
-                    value={editNome}
-                    onChange={(e) => setEditNome(e.target.value)}
-                    className="border rounded px-2 py-1 text-sm"
-                  />
-                  <button onClick={saveEdit} className="text-sm px-2 py-1 border rounded bg-gray-50 hover:bg-gray-100">Salvar</button>
-                  <button onClick={cancelEdit} className="text-sm px-2 py-1 border rounded">Cancelar</button>
-                </>
-              ) : (
-                <>
-                  <span>{c.nome}</span>
-                  <button onClick={() => startEdit(c)} className="text-sm px-2 py-1 border rounded">Editar</button>
-                  <button onClick={() => remove(c.id, c.nome)} className="text-sm px-2 py-1 border rounded text-red-600">Excluir</button>
-                </>
-              )}
-            </li>
-          ))}
-          {list.length === 0 && <li className="text-gray-500">Nenhum contato.</li>}
-        </ul>
+        <div className="flex gap-3">
+          <ExportButton
+            data={data?.rows || []}
+            onExportCSV={handleExportCSV}
+            onExportJSON={handleExportJSON}
+            onPrint={handlePrint}
+            exportOptions={contatosExportOptions}
+            printOptions={contatosPrintOptions}
+            disabled={!data?.rows?.length}
+            showJSON
+          />
+          <Button onClick={handleCreate}>
+            <Plus className="w-4 h-4 mr-2" />
+            Novo Contato
+          </Button>
+        </div>
+      </div>
+
+      {/* Filtros */}
+      <div className="space-y-4">
+        <FilterBar
+          searchTerm={filtroNome}
+          onSearchChange={setFiltroNome}
+          placeholder="Buscar por nome..."
+          filters={filtros}
+          onClearFilters={clearFilters}
+        />
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <input
+            type="text"
+            placeholder="Filtrar por email..."
+            value={filtroEmail}
+            onChange={(e) => setFiltroEmail(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <input
+            type="text"
+            placeholder="Filtrar por telefone..."
+            value={filtroTelefone}
+            onChange={(e) => setFiltroTelefone(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+      </div>
+
+      {/* Tabela */}
+      <DataTable
+        columns={columns}
+        data={data?.rows || []}
+        loading={isLoading}
+        sortable
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={handleSort}
+        emptyMessage="Nenhum contato encontrado"
+      />
+
+      {/* Paginação */}
+      {data && data.total > 0 && (
+        <Pagination
+          currentPage={page}
+          totalPages={Math.ceil(data.total / pageSize)}
+          pageSize={pageSize}
+          totalItems={data.total}
+          onPageChange={setPage}
+          onPageSizeChange={(newSize) => {
+            setPageSize(newSize);
+            setPage(1);
+          }}
+        />
       )}
 
-      <Link href="/dashboard" className="underline">Voltar ao dashboard</Link>
-    </main>
+      {/* Modal de Formulário */}
+      <Modal
+        isOpen={showForm}
+        onClose={() => setShowForm(false)}
+        title={editingId ? "Editar Contato" : "Novo Contato"}
+        size="lg"
+      >
+        <ContatoForm
+          contatoId={editingId}
+          onSuccess={() => setShowForm(false)}
+          onCancel={() => setShowForm(false)}
+        />
+      </Modal>
+
+      {/* Modal de Detalhes */}
+      <Modal
+        isOpen={showDetalhes}
+        onClose={() => setShowDetalhes(false)}
+        title="Detalhes do Contato"
+        size="lg"
+      >
+        <ContatoDetalhes
+          contatoId={selectedId}
+          onEdit={() => {
+            setShowDetalhes(false);
+            handleEdit(selectedId!);
+          }}
+          onClose={() => setShowDetalhes(false)}
+        />
+      </Modal>
+
+      {/* Confirm Dialog */}
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog({ isOpen: false, contatoId: null, contatoNome: '' })}
+        onConfirm={handleConfirmDelete}
+        title="Excluir Contato"
+        message={`Tem certeza que deseja excluir o contato "${confirmDialog.contatoNome}"? Esta ação não pode ser desfeita.`}
+        confirmText="Excluir"
+        cancelText="Cancelar"
+        variant="danger"
+      />
+    </div>
   );
 }
