@@ -1,0 +1,2 @@
+-- Cole aqui as RLS que aplicamos (backup)
+-- contatos/campanhas/... com vínculo por usuarios_empresas + auth.uid()

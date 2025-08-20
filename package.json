@@ -7,7 +7,10 @@
                     "build":  "next build",
                     "start":  "next start",
                     "lint":  "eslint . --ext .ts,.tsx",
-                    "format":  "prettier --write ."
+                    "format":  "prettier --write .",
+                    "ps:dev":  "powershell -ExecutionPolicy Bypass -File ./scripts/dev.ps1",
+                    "ps:clean":  "powershell -ExecutionPolicy Bypass -File ./scripts/clean.ps1",
+                    "admin:set-password":  "node ./scripts/admin-set-password.mjs"
                 },
     "dependencies":  {
                          "@supabase/supabase-js":  "^2.55.0",
