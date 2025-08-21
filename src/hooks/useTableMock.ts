@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const useTableMock = (data, pageSize) => {
+const useTableMock = (data: any[], pageSize: number) => {
   const [currentPage, setCurrentPage] = useState(0);
   const startIndex = currentPage * pageSize;
   const endIndex = startIndex + pageSize;

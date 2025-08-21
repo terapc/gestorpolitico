@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Edit, X, User, Calendar, Clock, AlertTriangle, MessageSquare, FileText, Eye } from "lucide-react";
+import { Loader2, Edit, X, User, Calendar, AlertTriangle, MessageSquare, FileText } from "lucide-react";
 import { useAtendimento } from "@/hooks/useAtendimentos";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";

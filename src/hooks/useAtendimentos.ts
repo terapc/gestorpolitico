@@ -73,13 +73,13 @@ export function useAtendimentos({
           observacoes,
           criado_em,
           atualizado_em,
-          contatos:contato_id(
+          contatos(
             id,
             nome,
             telefone,
             email
           ),
-          usuarios:usuario_id(
+          usuarios(
             id,
             nome
           )
@@ -131,13 +131,13 @@ export function useAtendimento(id: string | null) {
         .from("atendimentos")
         .select(`
           *,
-          contatos:contato_id(
+          contatos(
             id,
             nome,
             telefone,
             email
           ),
-          usuarios:usuario_id(
+          usuarios(
             id,
             nome
           )

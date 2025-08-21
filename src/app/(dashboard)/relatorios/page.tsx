@@ -9,8 +9,7 @@ import { Modal } from "@/components/ui/Modal";
 import { ExportButton } from "@/components/ui/ExportButton";
 import RelatorioDetalhes from "./components/RelatorioDetalhes";
 import FiltrosRelatorio from "./components/FiltrosRelatorio";
-import { exportToCSV, exportToJSON, generateSummaryReport } from "@/utils/exportUtils";
-import { printContent } from "@/utils/printUtils";
+import { generateSummaryReport } from "@/utils/exportUtils";
 
 type TipoRelatorio = "contatos" | "atendimentos" | "agenda" | "geral";
 
@@ -75,61 +74,12 @@ export default function RelatoriosPage() {
     }
   ];
 
-  const handleExportCSV = () => {
-    if (!relatorioData) return;
-
-    const csvData = relatorioData.detalhes?.map(item => ({
+  // Prepara os dados para exportação com formatação adequada
+  const prepareExportData = () => {
+    return relatorioData?.detalhes?.map(item => ({
       ...item,
       data_criacao: new Date(item.created_at).toLocaleDateString('pt-BR')
     })) || [];
-
-    const filename = `relatorio_${tipoRelatorio}_${new Date().toISOString().split('T')[0]}`;
-    
-    exportToCSV(csvData, filename, {
-      columns: [
-        { key: 'id', label: 'ID' },
-        { key: 'titulo', label: 'Título' },
-        { key: 'descricao', label: 'Descrição' },
-        { key: 'valor', label: 'Valor', formatter: 'currency' },
-        { key: 'data_criacao', label: 'Data de Criação' },
-        { key: 'status', label: 'Status' }
-      ]
-    });
-  };
-
-  const handleExportJSON = () => {
-    if (!relatorioData) return;
-
-    const jsonData = relatorioData.detalhes?.map(item => ({
-      ...item,
-      data_criacao: new Date(item.created_at).toLocaleDateString('pt-BR')
-    })) || [];
-
-    const filename = `relatorio_${tipoRelatorio}_${new Date().toISOString().split('T')[0]}`;
-    
-    exportToJSON(jsonData, filename);
-  };
-
-  const handlePrint = () => {
-    if (!relatorioData) return;
-
-    const printData = relatorioData.detalhes?.map(item => ({
-      ...item,
-      data_criacao: new Date(item.created_at).toLocaleDateString('pt-BR')
-    })) || [];
-
-    printContent(printData, {
-      title: `Relatório ${tiposRelatorio.find(t => t.id === tipoRelatorio)?.titulo}`,
-      subtitle: `Período: ${new Date(filtros.dataInicio).toLocaleDateString('pt-BR')} - ${new Date(filtros.dataFim).toLocaleDateString('pt-BR')}`,
-      columns: [
-        { key: 'id', label: 'ID' },
-        { key: 'titulo', label: 'Título' },
-        { key: 'descricao', label: 'Descrição' },
-        { key: 'valor', label: 'Valor', formatter: 'currency' },
-        { key: 'data_criacao', label: 'Data de Criação' },
-        { key: 'status', label: 'Status' }
-      ]
-    });
   };
 
   const aplicarFiltros = (novosFiltros: FiltrosData) => {
@@ -155,11 +105,28 @@ export default function RelatoriosPage() {
             Filtros
           </Button>
           <ExportButton
-            data={relatorioData?.detalhes || []}
-            onExportCSV={handleExportCSV}
-            onExportJSON={handleExportJSON}
-            onPrint={handlePrint}
-            disabled={!relatorioData || isLoading}
+            data={prepareExportData()}
+            filename={`relatorio_${tipoRelatorio}_${new Date().toISOString().split('T')[0]}`}
+            columns={[
+              { key: 'id', label: 'ID' },
+              { key: 'titulo', label: 'Título' },
+              { key: 'descricao', label: 'Descrição' },
+              { key: 'valor', label: 'Valor' },
+              { key: 'data_criacao', label: 'Data de Criação' },
+              { key: 'status', label: 'Status' }
+            ]}
+            printColumns={[
+              { key: 'id', label: 'ID' },
+              { key: 'titulo', label: 'Título' },
+              { key: 'descricao', label: 'Descrição' },
+              { key: 'valor', label: 'Valor' },
+              { key: 'data_criacao', label: 'Data de Criação' },
+              { key: 'status', label: 'Status' }
+            ]}
+            printOptions={{
+              title: `Relatório ${tiposRelatorio.find(t => t.id === tipoRelatorio)?.titulo}`,
+              subtitle: `Período: ${new Date(filtros.dataInicio).toLocaleDateString('pt-BR')} - ${new Date(filtros.dataFim).toLocaleDateString('pt-BR')}`
+            }}
             showJSON={true}
           />
         </div>

@@ -19,10 +19,10 @@ const tipoLabels = {
 };
 
 const statusConfig = {
-  agendado: { label: "Agendado", color: "blue" },
-  em_andamento: { label: "Em Andamento", color: "yellow" },
-  concluido: { label: "Concluído", color: "green" },
-  cancelado: { label: "Cancelado", color: "red" }
+  agendado: { label: "Agendado", color: "blue" as const },
+  em_andamento: { label: "Em Andamento", color: "yellow" as const },
+  concluido: { label: "Concluído", color: "green" as const },
+  cancelado: { label: "Cancelado", color: "red" as const }
 };
 
 export default function EventoDetalhes({ eventoId, onEdit, onClose }: EventoDetalhesProps) {
@@ -55,8 +55,8 @@ export default function EventoDetalhes({ eventoId, onEdit, onClose }: EventoDeta
 
   const dataInicio = formatDateTime(evento.data_inicio);
   const dataFim = evento.data_fim ? formatDateTime(evento.data_fim) : null;
-  const dataCriacao = formatDateTime(evento.created_at);
-  const dataAtualizacao = formatDateTime(evento.updated_at);
+  const dataCriacao = evento.criado_em ? formatDateTime(evento.criado_em) : null;
+  const dataAtualizacao = evento.atualizado_em ? formatDateTime(evento.atualizado_em) : null;
 
   const statusInfo = statusConfig[evento.status as keyof typeof statusConfig];
 
@@ -193,10 +193,10 @@ export default function EventoDetalhes({ eventoId, onEdit, onClose }: EventoDeta
       <div className="border-t border-gray-200 pt-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-gray-500">
           <div>
-            <span className="font-medium">Criado em:</span> {dataCriacao.date} às {dataCriacao.time}
+            <span className="font-medium">Criado em:</span> {dataCriacao ? `${dataCriacao.date} às ${dataCriacao.time}` : 'N/A'}
           </div>
           <div>
-            <span className="font-medium">Atualizado em:</span> {dataAtualizacao.date} às {dataAtualizacao.time}
+            <span className="font-medium">Atualizado em:</span> {dataAtualizacao ? `${dataAtualizacao.date} às ${dataAtualizacao.time}` : 'N/A'}
           </div>
         </div>
       </div>

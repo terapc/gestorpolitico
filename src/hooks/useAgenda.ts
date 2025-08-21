@@ -75,13 +75,13 @@ export function useAgenda({
           lembrete_minutos,
           criado_em,
           atualizado_em,
-          contatos:contato_id(
+          contatos(
             id,
             nome,
             telefone,
             email
           ),
-          usuarios:usuario_id(
+          usuarios(
             id,
             nome
           )
@@ -133,13 +133,13 @@ export function useEventoAgenda(id: string | null) {
         .from("agenda")
         .select(`
           *,
-          contatos:contato_id(
+          contatos(
             id,
             nome,
             telefone,
             email
           ),
-          usuarios:usuario_id(
+          usuarios(
             id,
             nome
           )

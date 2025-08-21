@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Edit, Trash2, Eye, MessageSquare } from "lucide-react";
+import { Plus, Edit, Trash2, Eye } from "lucide-react";
 import { useEmpresa } from "@/hooks/useEmpresa";
 import { useAtendimentos, useDeleteAtendimento } from "@/hooks/useAtendimentos";
 import { DataTable } from "@/components/ui/DataTable";

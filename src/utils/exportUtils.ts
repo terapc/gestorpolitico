@@ -297,7 +297,7 @@ export function generateSummaryReport(
   };
 
   switch (type) {
-    case 'contatos':
+    case 'contatos': {
       const contatosAtivos = data.filter(c => c.status === 'ativo').length;
       const contatosInativos = data.filter(c => c.status === 'inativo').length;
       
@@ -305,8 +305,9 @@ export function generateSummaryReport(
       summary.contatos_inativos = contatosInativos;
       summary.percentual_ativos = ((contatosAtivos / data.length) * 100).toFixed(1) + '%';
       break;
+    }
       
-    case 'atendimentos':
+    case 'atendimentos': {
       const pendentes = data.filter(a => a.status === 'pendente').length;
       const emAndamento = data.filter(a => a.status === 'em_andamento').length;
       const concluidos = data.filter(a => a.status === 'concluido').length;
@@ -318,8 +319,9 @@ export function generateSummaryReport(
       summary.cancelados = cancelados;
       summary.taxa_conclusao = ((concluidos / data.length) * 100).toFixed(1) + '%';
       break;
+    }
       
-    case 'agenda':
+    case 'agenda': {
       const agendados = data.filter(e => e.status === 'agendado').length;
       const eventosAndamento = data.filter(e => e.status === 'em_andamento').length;
       const eventosConcluidos = data.filter(e => e.status === 'concluido').length;
@@ -330,6 +332,7 @@ export function generateSummaryReport(
       summary.concluidos = eventosConcluidos;
       summary.cancelados = eventosCancelados;
       break;
+    }
   }
 
   return [summary];

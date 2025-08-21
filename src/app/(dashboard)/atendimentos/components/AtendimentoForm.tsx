@@ -53,7 +53,6 @@ export default function AtendimentoForm({ atendimentoId, onSuccess, onCancel }: 
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-    reset,
     setValue
   } = useForm<AtendimentoFormData>({
     resolver: zodResolver(atendimentoSchema),

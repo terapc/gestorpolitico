@@ -32,9 +32,7 @@ export default function ContatoForm({ contatoId, onSuccess, onCancel }: ContatoF
   const { empresaId } = useEmpresa();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const { data: contato, isLoading } = useContato(contatoId || "", {
-    enabled: !!contatoId
-  });
+  const { data: contato, isLoading } = useContato(contatoId);
   
   const createContato = useCreateContato();
   const updateContato = useUpdateContato();
@@ -43,7 +41,6 @@ export default function ContatoForm({ contatoId, onSuccess, onCancel }: ContatoF
     register,
     handleSubmit,
     formState: { errors },
-    reset,
     setValue
   } = useForm<ContatoFormData>({
     resolver: zodResolver(contatoSchema),
