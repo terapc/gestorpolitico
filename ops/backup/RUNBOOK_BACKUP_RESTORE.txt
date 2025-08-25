@@ -1,0 +1,24 @@
+﻿MANUAL DETALHADO  Gestor SaaS Backup & Restore
+
+Segurança:
+- Segredos em backup.secrets.ps1 (pooler) e restore.secrets.ps1 (alvo). NÃO versionar.
+- Restore tem confirmação dupla e impede restaurar no mesmo host/DB do backup sem alerta forte.
+- Use sempre banco de teste para validação (ex.: localhost:5432, DB 'gestor_saas_restore').
+
+Fluxo recomendado mensal:
+1) 0 Pré-cheque
+2) 1 Backup Banco  (ou 3 Completo)
+3) T Restore de TESTE (cria banco temporário e valida)
+4) 6 Verificar restore (stats)
+5) L Listar artefatos e O Abrir pasta para auditoria
+
+Padrões:
+- BK_DIR:  C:\Projetos\gestor-saas\bkp
+- APP_DIR: C:\Projetos\gestor-saas\app
+- PGBIN:   C:\Program Files\PostgreSQL\17\bin
+
+Retenção:
+- Padrão 14 dias; altere em C) ou passe -RetentionDays ao chamar o menu.
+
+Restauração:
+- Prefira o dump (opção 4/T). SQL puro pode exigir desabilitar triggers por FKs circulares.

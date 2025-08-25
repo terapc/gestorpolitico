@@ -1,0 +1,5 @@
+﻿backup.secrets.ps1
+*.dump
+*.sql
+*.zip
+logs/
